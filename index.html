@@ -93,12 +93,12 @@ return `${head(p,true)}${paid(p)?card("الاشتراك الشهري مدفوع 
 ${cal(p)}${card("<b>ملاحظة المدرب</b><br>"+e(p.msg||"لا يوجد"))}
 <textarea id="note" placeholder="اكتب أي ملاحظة للمدرب، مثل الغياب أو التأخير"></textarea><div class="row">${btn("إرسال الملاحظة","note()")}${out}</div>`},
 coach:()=>{if(!coach)return `<h2>لوحة المدرب</h2><small>بالنسخة الحقيقية بتكون بكلمة سر.</small><p>${btn("دخول تجريبي","coach=true;draw()")}</p>`;
-return `<h2>طلبات التسجيل</h2>${S.req.map((r,i)=>r.st?"":card(`<span class="code">الرمز ${r.code}</span><b>${e(r.n)}</b>، ${e(r.g)}، ${e(r.a)} سنة<br>الصحة: ${e(r.h||"لا يوجد")}<br>الرقم: ${e(r.ph)}<textarea id="r${i}" placeholder="رسالتك: الموعد أو سبب الرفض"></textarea><div class="row">${btn("موافقة",`decide(${i},1)`)}${btn("رفض",`decide(${i},0)`,"alt")}</div>`)).join("")||card("لا توجد طلبات")}
+return `<h2>طلبات التسجيل</h2>${S.req.map((r,i)=>r.st?"":card(`${oldDebt(r)}<span class="code">الرمز ${r.code}</span><b>${e(r.n)}</b>، ${e(r.g)}، ${e(r.a)} سنة<br>الصحة: ${e(r.h||"لا يوجد")}<br>الرقم: ${e(r.ph)}<small>تاريخ بدء الاشتراك</small><input type="date" id="sd${i}" aria-label="تاريخ بدء الاشتراك" value="${iso(new Date())}"><textarea id="r${i}" placeholder="رسالتك: الموعد أو سبب الرفض"></textarea><div class="row">${btn("موافقة",`decide(${i},1)`)}${btn("رفض",`decide(${i},0)`,"alt")}</div>`)).join("")||card("لا توجد طلبات")}
 <h2>ينتهي خلال 3 أيام</h2>${S.pl.filter(p=>paid(p)&&left(p)<=3).map(p=>card(`<b>${e(p.n)}</b><br>${p.end} ${wa(p)}`,"warn")).join("")||card("لا يوجد أحد")}
-<h2>انتهى اشتراكهم</h2>${S.pl.filter(p=>p.end&&!paid(p)).map(p=>card(`<b>${e(p.n)}</b><br>انتهى بتاريخ ${p.end}<br>${wa(p)}`,"warn")).join("")||card("لا يوجد أحد")}<small>نص رسالة التذكير. {الاسم} و{التاريخ} تُملأ تلقائياً.</small><textarea aria-label="نص رسالة التذكير" rows="4" onchange="S.tpl=this.value;save()">${e(S.tpl||TPL)}</textarea>
-<h2>لم يدفعوا ولم يعودوا</h2>${S.pl.filter(p=>!paid(p)&&last_(p)&&(new Date()-new Date(last_(p)))/864e5>30).map(p=>card(`<b>${e(p.n)}</b><br>آخر حضور: ${last_(p)}`,"warn")).join("")||card("لا يوجد أحد")}
+<h2>انتهى اشتراكهم</h2>${S.pl.filter(p=>owes(p)&&!stopped(p)).map(p=>card(`<b>${e(p.n)}</b><br>انتهى بتاريخ ${p.end}<br>${wa(p)}`,"warn")).join("")||card("لا يوجد أحد")}<small>نص رسالة التذكير. {الاسم} و{التاريخ} تُملأ تلقائياً.</small><textarea aria-label="نص رسالة التذكير" rows="4" onchange="S.tpl=this.value;save()">${e(S.tpl||TPL)}</textarea>
+<h2>لم يدفعوا ولم يعودوا</h2>${S.pl.filter(stopped).map(p=>card(`<b>${e(p.n)}</b><br>آخر حضور: ${last_(p)||"لا يوجد"}<br>${wa(p)}`,"warn")).join("")||card("لا يوجد أحد")}
 <h2>اللاعبون</h2><small>تاريخ التمرين المراد تسجيله</small><input type="date" aria-label="تاريخ التمرين" value="${day}" onchange="day=this.value||day;mo=day.slice(0,7);draw()">${S.pl.map((p,i)=>card(`<div class="row"><b>${e(p.n)}</b><span class="code">الرمز ${p.code}</span></div><select aria-label="اللقب" onchange="S.pl[${i}].l=+this.value;save()">${L.map((l,j)=>`<option value="${j}" ${j==p.l?"selected":""}>${l}</option>`).join("")}</select><small>تاريخ الاشتراك (ينتهي: ${p.end||"غير محدد"})</small><input type="date" aria-label="تاريخ الاشتراك" value="${p.start||""}" onchange="setStart(${i},this.value)">${wa(p)}<div class="row">${btn("حضر",`att(${i},'✅')`)}${btn("غاب",`att(${i},'❌')`,"alt")}${btn("دفع اليوم",`pay(${i})`)}</div>${badgeBtns(i,p)}${payBox(i,p)}${btn("تعديل البيانات",`editP(${i})`,"alt")} ${codeWa(p)} ${btn("حذف اللاعب",`S.pl.splice(${i},1);open=-1;sel=0;save()`,"alt")} ${btn("البروفايل",`sel=${i};tab='prof';draw()`,"alt")} ${btn(open===i?"إخفاء السجل":"سجل الحضور",`open=open===${i}?-1:${i};draw()`,"alt")}${open===i?cal(p):""}`)).join("")}
-<h2>إضافة لاعب</h2><label class="frame" id="fr">اضغط لإضافة صورة<input type="file" accept="image/*" hidden onchange="pick(this)"></label>${inp("pn","اسم اللاعب")}<select id="pg" aria-label="الجنس"><option>ذكر</option><option>أنثى</option></select>${inp("pa","العمر")}<select id="pl_" aria-label="اللقب">${L.map((l,j)=>`<option value="${j}">${l}</option>`).join("")}</select>${inp("ph_","المشاكل الصحية إن وجدت")}${inp("pp","رقم التواصل")}<label><input type="checkbox" id="pok" style="width:auto"> ولي الأمر موافق على نشر الصورة</label><p>${btn("حفظ البروفايل","addP()")}</p>
+<h2>إضافة لاعب</h2><label class="frame" id="fr">اضغط لإضافة صورة<input type="file" accept="image/*" hidden onchange="pick(this)"></label>${inp("pn","اسم اللاعب")}<select id="pg" aria-label="الجنس"><option>ذكر</option><option>أنثى</option></select>${inp("pa","العمر")}<select id="pl_" aria-label="اللقب">${L.map((l,j)=>`<option value="${j}">${l}</option>`).join("")}</select>${inp("ph_","المشاكل الصحية إن وجدت")}${inp("pp","رقم التواصل")}<small>تاريخ بدء الاشتراك</small><input type="date" id="psd" aria-label="تاريخ بدء الاشتراك" value="${iso(new Date())}"><label><input type="checkbox" id="pok" style="width:auto"> ولي الأمر موافق على نشر الصورة</label><p>${btn("حفظ البروفايل","addP()")}</p>
 <h2>إعلانات الفريق</h2>${inp("an","نص الإعلان")}${btn("نشر","v('an')&&(S.ann.unshift({t:v('an'),d:iso(new Date())}),save())")}${S.ann.map((a,i)=>card(`<div class="row">${e(a.t)}${btn("حذف",`S.ann.splice(${i},1);save()`,"alt")}</div>`)).join("")}
 <h2>ملاحظات أولياء الأمور</h2>${S.notes.map(n=>card(e(n))).join("")||card("لا توجد ملاحظات")}
 <h2>إضافة إنجاز</h2>${inp("at","العنوان")}${inp("ay","السنة")}${inp("ad","الوصف")}${btn("إضافة","v('at')&&(S.ach.push({t:v('at'),y:v('ay'),d:v('ad')}),save())")}
@@ -108,7 +108,7 @@ ${S.ses.map((s,i)=>card(`<div class="row">${e(s.d)} ${e(s.t)}${btn("حذف",`S.s
 let sel=0,img="";
 const head=(p,show)=>`<div class="frame">${show&&p.img?`<img src="${p.img}" alt="">`:e(p.n.charAt(0))}</div><div class="name">${e(p.n)}</div>${badges(p)}<div class="lvl">${p.a?e(p.a)+" سنة":""}${coach||tab==="parent"?"<br>"+L[p.l]:""}</div>`;
 function pick(el){const file=el.files[0];if(!file)return;const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const c=document.createElement("canvas"),m=Math.min(im.width,im.height);c.width=c.height=400;c.getContext("2d").drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,400,400);img=c.toDataURL("image/jpeg",.8);$("fr").style.backgroundImage=`url(${img})`;$("fr").firstChild.textContent="";URL.revokeObjectURL(u)};im.src=u}
-function addP(){if(!v("pn")){$("pn").placeholder="اكتب اسم اللاعب";return}S.pl.push({n:v("pn"),g:v("pg"),a:v("pa"),l:+v("pl_"),h:v("ph_"),ph:v("pp"),ok:$("pok").checked,img,code:code(),paid:false,log:{},msg:""});img="";save()}
+function addP(){if(!v("pn")){$("pn").placeholder="اكتب اسم اللاعب";return}S.pl.push({start:v("psd")||iso(new Date()),end:month(v("psd")||iso(new Date())),n:v("pn"),g:v("pg"),a:v("pa"),l:+v("pl_"),h:v("ph_"),ph:v("pp"),ok:$("pok").checked,img,code:code(),paid:false,log:{},msg:""});img="";save()}
 const paid=p=>!!p.end&&p.end>iso(new Date()),left=p=>Math.round((new Date(p.end)-new Date(iso(new Date())))/864e5);
 function setStart(i,x){const p=S.pl[i];p.start=x;if(!x)p.end="";else{const d=new Date(x+"T12:00"),n=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+1);d.setDate(Math.min(n,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));p.end=iso(d)}save()}
 function pay(i){setStart(i,iso(new Date()))}
@@ -119,7 +119,7 @@ function ask(msg,yes){const m=document.createElement("div");m.className="modal";
 let sure=false;
 addEventListener("click",x=>{const b=x.target.closest("button");if(sure||tab!=="coach"||!b)return;const t=b.textContent.trim();if(!["إضافة","حذف","حذف اللاعب","نشر","حفظ البروفايل","موافقة","رفض","دفع اليوم","تسجيل دفعة"].includes(t))return;x.stopPropagation();ask("هل أنت متأكد من: "+t+"؟",()=>{sure=true;b.click();sure=false})},true);
 function send(){let first;["n","g","a","h","ph"].forEach(id=>{const el=$(id),empty=!v(id);el.classList.toggle("bad",empty);let t=el.nextElementSibling;if(t&&t.className==="err")t.remove();el.oninput=()=>{el.classList.remove("bad");const n=el.nextElementSibling;if(n&&n.className==="err")n.remove()};if(!empty)return;first=first||el;t=document.createElement("div");t.className="err";t.textContent=id==="h"?"يرجى ملء هذا الحقل، وإن لم توجد مشاكل فاكتب: لا يوجد":"يرجى ملء هذا الحقل";el.after(t)});if(first){first.scrollIntoView({block:"center"});first.focus();return}submit()}
-function decide(i,ok){const r=S.req[i];r.reply=v("r"+i);r.st=ok?"تمت الموافقة ✅":"نعتذر، تم رفض الطلب";if(ok)S.pl.push({n:r.n,g:r.g,a:r.a,l:0,code:r.code,paid:false,log:{},msg:r.reply,ph:r.ph,h:r.h});save()}
+function decide(i,ok){const r=S.req[i];r.reply=v("r"+i);r.st=ok?"تمت الموافقة ✅":"نعتذر، تم رفض الطلب";if(ok)S.pl.push({start:$("sd"+i).value||iso(new Date()),end:month($("sd"+i).value||iso(new Date())),n:r.n,g:r.g,a:r.a,l:0,code:r.code,paid:false,log:{},msg:r.reply,ph:r.ph,h:r.h});save()}
 function att(i,m){S.pl[i].log[day]=m=="✅"?1:0;save()}
 const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
 let day=iso(new Date()),mo=day.slice(0,7),open=-1;
@@ -135,7 +135,7 @@ var prev="home";let last;function draw(){if(tab!=="prof")prev=tab;if(typeof ab!=
 var sec="";
 const full=views.coach;
 views.coach=()=>{if(!coach)return full();const P={};full().split("<h2>").slice(1).forEach(x=>{const k=x.split("</h2>")[0],key=k.startsWith("ينتهي")||k.startsWith("انتهى اشتراكهم")||k.startsWith("لم يدفعوا")?"تنبيهات الاشتراك":k;P[key]=(P[key]||"")+"<h2>"+x});
-if(P[sec])return P[sec];document.body.dataset.tab="home";const n={"تنبيهات الاشتراك":S.pl.filter(p=>p.end&&left(p)<=3).length+" تنبيه","طلبات التسجيل":S.req.filter(r=>!r.st).length+" بانتظارك","اللاعبون":S.pl.length+" لاعب","ملاحظات أولياء الأمور":S.notes.length+" ملاحظة"};
+if(P[sec])return P[sec];document.body.dataset.tab="home";const n={"تنبيهات الاشتراك":S.pl.filter(p=>(paid(p)&&left(p)<=3)||(owes(p)&&!stopped(p))).length+" تنبيه","طلبات التسجيل":S.req.filter(r=>!r.st).length+" بانتظارك","اللاعبون":S.pl.length+" لاعب","ملاحظات أولياء الأمور":S.notes.length+" ملاحظة"};
 return Object.keys(P).map(k=>btn(k+"<small>"+(n[k]||"")+"</small>",`sec='${k}';draw()`,"tile")).join("")};
 S.ann=S.ann||[];S.gal=S.gal||[];
 S.pl.forEach(p=>{if(p.end===undefined)p.end=p.paid?iso(new Date(Date.now()+20*864e5)):""});
@@ -183,7 +183,7 @@ note=async()=>{const t=v("note");if(!t)return;try{await rpc("parent_note",{p_cod
 views.parent=()=>{if(!me||!pv)return mine.map(c=>card(`<span class="code">${c}</span><b>طلبك</b><br>${btn("عرض",`openCode('${c}')`,"alt")}`)).join("")+`<h2>دخول أولياء الأمور</h2>${inp("k","رمز ولي الأمر")}${btn("دخول","openCode(v('k'))")}`;
 const out=btn("خروج","me='';pv=null;store('me','');draw()","alt"),r=pv.request;
 if(!pv.player)return `<h2>طلب ${e(r.name)}</h2>${card(`<b>${ST[r.status]||"طلبك قيد المراجعة"}</b><br>${e(r.reply||"")}<br><small>احفظ رمزك: ${me}</small>`)}${out}`;
-const p=fromP(pv.player);return head(p,true)+(paid(p)?card("الاشتراك مدفوع ✅ لغاية "+p.end,left(p)<=3?"warn":""):card("انتهى اشتراك "+e(p.n)+"، يرجى تسديد الاشتراك. شكراً لكم 🙏","warn"))+cal(p)+card("<b>ملاحظة المدرب</b><br>"+e(p.msg||(r&&r.reply)||"لا يوجد"))+`<textarea id="note" maxlength="500" placeholder="ملاحظة للمدرب"></textarea><div class="row">${btn("إرسال الملاحظة","note()")}${out}</div>`};
+const p=fromP(pv.player);return head(p,true)+(paid(p)?card("الاشتراك مدفوع ✅ لغاية "+p.end,left(p)<=3?"warn":""):owes(p)?card("انتهى اشتراك "+e(p.n)+"، يرجى تسديد الاشتراك. شكراً لكم 🙏","warn"):p.end?card("انتهت مدة الاشتراك بتاريخ "+p.end):"")+cal(p)+card("<b>ملاحظة المدرب</b><br>"+e(p.msg||(r&&r.reply)||"لا يوجد"))+`<textarea id="note" maxlength="500" placeholder="ملاحظة للمدرب"></textarea><div class="row">${btn("إرسال الملاحظة","note()")}${out}</div>`};
 async function login(){if(!await session({email:v("em"),password:$("pw").value},"password")){toast("البريد الإلكتروني أو كلمة المرور غير صحيحة");return}coach=true;sec="";await load()}
 function logout(){token="";store("rt","");coach=false;S.pl=[];S.req=[];S.notes=[];tab="home";load()}
 const dash=views.coach;
@@ -221,7 +221,7 @@ const search=()=>{setTimeout(()=>q&&filterP(q));return `<input placeholder="اب
 function editP(i){edP=i;img=S.pl[i].img||"";sec="إضافة لاعب";draw();scrollTo(0,0)}
 const addNew=addP;
 addP=()=>{if(edP<0)return addNew();if(!v("pn")){toast("اكتب اسم اللاعب");return}
-Object.assign(S.pl[edP],{n:v("pn"),g:v("pg"),a:v("pa"),l:+v("pl_"),h:v("ph_"),ph:v("pp"),ok:$("pok").checked,img});edP=-1;img="";sec="اللاعبون";save();toast("تم حفظ التعديل")};
+Object.assign(S.pl[edP],{n:v("pn"),g:v("pg"),a:v("pa"),l:+v("pl_"),h:v("ph_"),ph:v("pp"),ok:$("pok").checked,img,start:v("psd"),end:v("psd")?month(v("psd")):""});edP=-1;img="";sec="اللاعبون";save();toast("تم حفظ التعديل")};
 const pl0=views.pl;views.pl=()=>pl0().replace("</h2>",()=>"</h2>"+search());
 const coach1=views.coach,ATT="تسجيل الحضور";let lastSec="";
 views.coach=()=>{if(!coach)return coach1();
@@ -230,7 +230,7 @@ if(sec===ATT)return `<h2>${ATT}</h2><input type="date" aria-label="تاريخ ا
 let h=coach1();if(!sec)return h+btn(ATT,`sec='${ATT}';draw()`,"tile");
 if(sec==="اللاعبون")h=h.replace("</h2>",()=>"</h2>"+search());
 if(sec==="إضافة لاعب"&&edP>=0){const p=S.pl[edP];h=h.replace("<h2>إضافة لاعب</h2>",()=>`<h2>تعديل: ${e(p.n)}</h2>`);
-setTimeout(()=>{fill({pn:p.n,pg:p.g,pa:p.a,pl_:String(p.l),ph_:p.h,pp:p.ph});$("pok").checked=!!p.ok;if(img){$("fr").style.backgroundImage=`url(${img})`;$("fr").firstChild.textContent=""}})}
+setTimeout(()=>{fill({psd:p.start,pn:p.n,pg:p.g,pa:p.a,pl_:String(p.l),ph_:p.h,pp:p.ph});$("pok").checked=!!p.ok;if(img){$("fr").style.backgroundImage=`url(${img})`;$("fr").firstChild.textContent=""}})}
 return h};
 const BADGES=["⭐ التزام","🦁 شجاعة","🤝 مساعدة"],PAY="سجل الدفعات";
 const badges=p=>`<div class="lvl">${(p.b||[]).map(e).join(" · ")}</div>`;
@@ -253,6 +253,11 @@ return `<h2>${PAY}</h2>${card(`مجموع هذا الشهر: <b>${all.filter(x=>
 const h=coach2();return sec?h:h+btn(PAY,`sec='${PAY}';draw()`,"tile")+btn("نسخة احتياطية","backup()","tile")};
 try{const c=JSON.parse(store("cache")||"null");if(c){["ach","ses","ann","about","links"].forEach(k=>{if(c[k])S[k]=c[k]});if(c.pl&&!store("rt"))S.pl=c.pl}}catch(e){}
 if(store("me"))openCode(store("me"));
+const owes=p=>!!p.end&&!paid(p)&&(last_(p)||"")>=p.end;
+const stopped=p=>owes(p)&&(new Date(iso(new Date()))-new Date(last_(p)))/864e5>30;
+function notice(msg){const m=document.createElement("div");m.className="modal";m.innerHTML=`<div><b>${msg}</b><p><button>حسناً</button></p></div>`;m.querySelector("button").onclick=()=>m.remove();document.body.append(m)}
+const att0=att;att=(i,m)=>{const p=S.pl[i],was=m==="✅"&&!!p.end&&!paid(p)&&day>=p.end;att0(i,m);if(was)notice("تنبيه: "+e(p.n)+" حضر واشتراكه منتهٍ منذ "+p.end)};
+const oldDebt=r=>{const n=intl(r.ph),p=n&&S.pl.find(x=>intl(x.ph)===n&&x.n.trim()===String(r.n).trim()&&owes(x));return p?`<div class="c warn">لاعب سابق وعليه اشتراك غير مدفوع${p.end?" منذ "+p.end:""}</div>`:""};
 draw();
 let taps=0,timer;document.querySelector("header img").onclick=()=>{clearTimeout(timer);timer=setTimeout(()=>taps=0,1500);if(++taps==5){taps=0;tab="coach";draw()}};
 const flat=t=>t&&(t.style.transform="");let held;
